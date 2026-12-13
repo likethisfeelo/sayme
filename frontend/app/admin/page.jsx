@@ -7,6 +7,12 @@ import { isAdmin } from '../../lib/auth/checkAdmin';
 
 const menuItems = [
   {
+    title: '일기 프로그램',
+    description: '계획 vs 실제 제출 시각 · 피드백 · 숨김 관리',
+    path: '/admin/diary',
+    icon: '📓',
+  },
+  {
     title: '만다라트 신청 관리',
     description: '입력 조회 · CSV 다운로드 · 보고서 작성/전송',
     path: '/admin/mandalart',

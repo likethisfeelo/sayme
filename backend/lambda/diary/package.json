@@ -1,0 +1,15 @@
+{
+  "name": "sayme-diary",
+  "version": "1.0.0",
+  "description": "Sayme 일기 프로그램 Lambda (승인된 사용자 전용: 일정 계획 / 임시저장·최종본·수정이력 / 관리자 피드백 / 익명 댓글)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "zip": "rm -f function.zip && zip -r function.zip index.js lib package.json node_modules -x '*.map'"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.600.0",
+    "@aws-sdk/lib-dynamodb": "^3.600.0",
+    "aws-jwt-verify": "^4.0.1"
+  }
+}

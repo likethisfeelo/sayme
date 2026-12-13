@@ -45,6 +45,7 @@ export default function Header({
   const [loading, setLoading] = useState(showAuthButtons);
   const [menuOpen, setMenuOpen] = useState(false);
   const [userTier, setUserTier] = useState('trial');
+  const [isDiaryMember, setIsDiaryMember] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -53,6 +54,8 @@ export default function Header({
     }
     if (showMenuButton) {
       setUserTier(getUserTier());
+      const groups = getIdTokenPayload()?.['cognito:groups'] || [];
+      setIsDiaryMember(groups.includes('diary'));
     }
   }, [showAuthButtons, showMenuButton]);
 
@@ -138,11 +141,13 @@ export default function Header({
     { label: '나의 정보', path: '/me' },
   ];
 
-  const menuItems = userTier === 'premium'
+  const baseMenuItems = userTier === 'premium'
     ? premiumMenuItems
     : userTier === 'premium_inactive'
       ? premiumInactiveMenuItems
       : trialMenuItems;
+  // 승인된 일기 프로그램 참여자(cognito 그룹 diary)에게만 '일기' 메뉴 노출
+  const menuItems = isDiaryMember ? [{ label: '나의 일기', path: '/diary' }, ...baseMenuItems] : baseMenuItems;
 
   return (
     <header
