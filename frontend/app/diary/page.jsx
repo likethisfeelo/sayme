@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import DiaryShell, { Loading, ErrorBox } from '@/app/components/diary/DiaryShell';
 import SlotEditor from '@/app/components/diary/SlotEditor';
-import useDiaryMe, { NotApprovedNotice } from '@/app/components/diary/useDiaryMe';
+import useDiaryMe, { NotApprovedNotice, isDiaryParticipant } from '@/app/components/diary/useDiaryMe';
 import { diaryApi } from '@/lib/api/diary';
 import { fmtDateTime, fmtYmd, deltaLabel } from '@/lib/diary';
 
@@ -27,7 +27,8 @@ export default function DiaryHomePage() {
     return map;
   }, [me]);
 
-  const needsOnboarding = !!me && me.approved && !me.profile && !me.isAdmin;
+  const participant = !!me && (!me.isAdmin || isDiaryParticipant());
+  const needsOnboarding = !!me && me.approved && !me.profile && participant;
   useEffect(() => {
     if (needsOnboarding) router.replace('/diary/onboarding');
   }, [needsOnboarding, router]);
@@ -60,7 +61,7 @@ export default function DiaryHomePage() {
       title={program.title}
       back="/me"
       sub={<>{fmtYmd(program.start)} ~ {fmtYmd(program.end)} · {me.open ? <>마무리까지 <b>D-{left}</b></> : '프로그램이 종료되었어요'}{me.profile && <> · 🫧 {me.profile.nickname}</>}</>}
-      right={me.isAdmin ? <Link href="/admin/diary">관리자 현황</Link> : <Link href="/diary/feed">다른 사람 일기</Link>}
+      right={<>{me.isAdmin && <Link href="/admin/diary">관리자 현황</Link>}{participant && <Link href="/diary/feed">다른 사람 일기</Link>}</>}
     >
       {saveError && <ErrorBox>{saveError}</ErrorBox>}
 
@@ -108,8 +109,8 @@ export default function DiaryHomePage() {
                   <SlotEditor phase={ph} initial={plan?.slots || []} busy={busy} onSave={(slots) => savePlan(ph.id, slots)} />
                 ) : (
                   <div className="dy-row">
-                    {me.open && !me.isAdmin && <button type="button" className="dy-btn small" onClick={() => setEditing(ph.id)}>{plan ? '일정 바꾸기' : '일정 정하기'}</button>}
-                    {me.open && !me.isAdmin && <Link className="dy-btn small primary" href={`/diary/write/?phase=${ph.id}`} style={{ textDecoration: 'none' }}>✎ 일기 쓰기</Link>}
+                    {me.open && participant && <button type="button" className="dy-btn small" onClick={() => setEditing(ph.id)}>{plan ? '일정 바꾸기' : '일정 정하기'}</button>}
+                    {me.open && participant && <Link className="dy-btn small primary" href={`/diary/write/?phase=${ph.id}`} style={{ textDecoration: 'none' }}>✎ 일기 쓰기</Link>}
                   </div>
                 )}
 

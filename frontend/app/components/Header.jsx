@@ -147,7 +147,7 @@ export default function Header({
       ? premiumInactiveMenuItems
       : trialMenuItems;
   // 승인된 일기 프로그램 참여자(cognito 그룹 diary)에게만 '일기' 메뉴 노출
-  const menuItems = isDiaryMember ? [{ label: '나의 일기', path: '/diary' }, ...baseMenuItems] : baseMenuItems;
+  const menuItems = isDiaryMember ? [baseMenuItems[0], { label: '나의 일기', path: '/diary' }, ...baseMenuItems.slice(1)] : baseMenuItems;
 
   return (
     <header

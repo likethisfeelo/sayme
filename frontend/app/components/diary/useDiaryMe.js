@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { diaryApi } from '@/lib/api/diary';
+import { getIdTokenPayload } from '@/app/utils/auth';
+
+/** 토큰의 cognito:groups 에 diary 가 있으면 참여자(관리자여도 참여 가능) */
+export const isDiaryParticipant = () => {
+  const groups = getIdTokenPayload()?.['cognito:groups'] || [];
+  return Array.isArray(groups) && groups.includes('diary');
+};
 
 /** /diary/me 로드. 로그인 만료 시 로그인 화면으로 보냄 */
 export default function useDiaryMe() {
