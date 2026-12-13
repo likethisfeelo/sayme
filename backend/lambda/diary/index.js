@@ -343,6 +343,8 @@ function createHandler(deps = {}) {
       throw new HttpError(400, `${phase.label}에는 ${phase.required}번의 날짜·시간을 지정해 주세요. (서로 다른 시간이어야 해요)`);
     }
     for (const s of slots) {
+      const dt = new Date(s);
+      if (dt.getUTCMinutes() !== 0 || dt.getUTCSeconds() !== 0) throw new HttpError(400, '시간은 정각(00분)으로만 정할 수 있어요.');
       const d = kstDate(s);
       if (d < phase.start || d > phase.end) {
         throw new HttpError(400, `${phase.label}(${phase.start.slice(5)} ~ ${phase.end.slice(5)}) 기간 안의 날짜를 골라 주세요.`);

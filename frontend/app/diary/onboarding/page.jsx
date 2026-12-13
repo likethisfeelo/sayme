@@ -66,7 +66,7 @@ export default function DiaryOnboardingPage() {
           <div className="dy-muted" style={{ margin: '14px 0' }}>
             <b>알아두세요</b>
             <ul style={{ paddingLeft: 18, margin: '6px 0 0' }}>
-              <li>일기는 글로만 쓰고, 한 편에 <b>{me.program.maxChars.toLocaleString()}자</b>까지예요. (보통 800자 안팎이면 충분해요)</li>
+              <li>일기는 글로만 쓰고, 한 편에 <b>{me.program.maxChars.toLocaleString()}자</b>까지예요.</li>
               <li>제출한 일기는 관리자와 다른 참여자(3~4명)가 읽을 수 있어요. 관리자가 숨기면 나와 관리자만 볼 수 있어요.</li>
               <li>임시저장본은 나만 볼 수 있고, 제출 후 고친 기록은 이력으로 남아요.</li>
               <li>다른 참여자의 댓글은 익명이에요. 관리자는 작성자를 확인할 수 있어요.</li>

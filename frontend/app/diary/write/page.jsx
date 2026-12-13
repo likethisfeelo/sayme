@@ -173,7 +173,7 @@ function WriteInner() {
           className="dy-paper"
           value={text}
           onChange={onChange}
-          placeholder={'오늘 마음에 남은 것, 요즘 붙잡고 있는 목표, 지키고 싶은 가치에 대해 편하게 적어 주세요.\n\n보통 800자 안팎으로 쓰시는 분이 많아요.'}
+          placeholder="오늘 마음에 남은 것, 요즘 붙잡고 있는 목표, 지키고 싶은 가치에 대해 편하게 적어 주세요."
           aria-label="일기 본문"
           autoFocus
         />

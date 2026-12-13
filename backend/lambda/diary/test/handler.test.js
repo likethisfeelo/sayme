@@ -89,14 +89,15 @@ test('writing requires onboarding', async () => {
 test('plan: exact count, within the phase (KST), editable with history', async () => {
   const { call } = setup();
   await onboard(call, ALICE, '앨리스');
-  const slots = ['2026-12-15T20:00:00+09:00', '2026-12-17T21:30:00+09:00', '2026-12-19T22:00:00+09:00'];
+  const slots = ['2026-12-15T20:00:00+09:00', '2026-12-17T21:00:00+09:00', '2026-12-19T22:00:00+09:00'];
   assert.equal((await call(ALICE, 'PUT', '/plan/p1', { slots: slots.slice(0, 2) })).status, 400);
   assert.equal((await call(ALICE, 'PUT', '/plan/p1', { slots: [...slots.slice(0, 2), '2026-12-20T09:00:00+09:00'] })).status, 400);
-  assert.equal((await call(ALICE, 'PUT', '/plan/p1', { slots: [...slots.slice(0, 2), '2026-12-17T21:30:00+09:00'] })).status, 400, 'duplicates');
+  assert.equal((await call(ALICE, 'PUT', '/plan/p1', { slots: [...slots.slice(0, 2), '2026-12-17T21:00:00+09:00'] })).status, 400, 'duplicates');
   assert.equal((await call(ALICE, 'PUT', '/plan/p1', { slots: ['bad', 'x', 'y'] })).status, 400);
   assert.equal((await call(ALICE, 'PUT', '/plan/p9', { slots })).status, 404);
-  // 12/19 23:30 KST 는 UTC 로는 14:30 — KST 기준으로 1단계 안
-  const edge = await call(ALICE, 'PUT', '/plan/p1', { slots: [slots[0], slots[1], '2026-12-19T23:30:00+09:00'] });
+  assert.equal((await call(ALICE, 'PUT', '/plan/p1', { slots: [slots[0], slots[1], '2026-12-19T22:30:00+09:00'] })).status, 400, 'on the hour only');
+  // 12/19 23:00 KST 는 UTC 로는 14:30 — KST 기준으로 1단계 안
+  const edge = await call(ALICE, 'PUT', '/plan/p1', { slots: [slots[0], slots[1], '2026-12-19T23:00:00+09:00'] });
   assert.equal(edge.status, 200);
   const ok = await call(ALICE, 'PUT', '/plan/p1', { slots });
   assert.equal(ok.status, 200);
