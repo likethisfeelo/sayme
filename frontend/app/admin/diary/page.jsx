@@ -25,7 +25,7 @@ export default function AdminDiaryPage() {
   }, [router]);
 
   return (
-    <DiaryShell eyebrow="Admin" title="일기 현황" back="/admin" wide sub={data && <>오늘 {data.today} · 참여자 {data.members.length}명 · 제출 시각은 실제 최종 제출 시간(KST)이에요.</>}>
+    <DiaryShell title="일기 현황" back="/admin" wide sub={data && <>참여자 {data.members.length}명 · 제출 시각은 한국 시간</>}>
       {error && <ErrorBox>{error}</ErrorBox>}
       {!data && !error && <Loading />}
       {data && data.members.length === 0 && <div className="dy-card flat dy-muted">아직 온보딩을 마친 참여자가 없어요. 참여자는 Cognito 그룹 <code>diary</code> 에 추가하면 승인돼요.</div>}
@@ -37,7 +37,7 @@ export default function AdminDiaryPage() {
           <section key={m.userId} className="dy-card dy-rise">
             <div className="dy-row" style={{ justifyContent: 'space-between' }}>
               <div>
-                <h2 className="dy-h2" style={{ margin: 0 }}>🫧 {m.nickname}</h2>
+                <h2 className="dy-h2" style={{ margin: 0 }}>{m.nickname}</h2>
                 <div className="dy-faint">{m.username} · {m.email}</div>
               </div>
               <span className="dy-chip dark">전체 {total}/{required}회</span>
@@ -57,7 +57,7 @@ export default function AdminDiaryPage() {
                       <tr key={p.phaseId}>
                         <td style={{ whiteSpace: 'nowrap' }}><b>{ph.order}단계</b><div className="dy-faint">{fmtYmd(ph.start)}~{fmtYmd(ph.end)}</div></td>
                         <td>
-                          {p.plan ? p.plan.slots.map((s) => <div key={s}>📅 {fmtDateTime(s)}</div>) : <span className="dy-faint">미지정</span>}
+                          {p.plan ? p.plan.slots.map((s) => <div key={s}>{fmtDateTime(s)}</div>) : <span className="dy-faint">미지정</span>}
                           {p.plan?.changes > 0 && <div className="dy-faint">일정 변경 {p.plan.changes}회</div>}
                         </td>
                         <td>
@@ -84,7 +84,7 @@ export default function AdminDiaryPage() {
                               </div>
                             );
                           })}
-                          {p.draftCount > 0 && <div className="dy-faint">✎ 쓰는 중 {p.draftCount}편 (내용은 비공개)</div>}
+                          {p.draftCount > 0 && <div className="dy-faint">쓰는 중 {p.draftCount}편 (비공개)</div>}
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           <span className={`dy-chip ${p.done >= p.required ? 'ok' : ended && short ? 'seal' : ''}`}>{p.done}/{p.required}{p.done > p.required && ` (+${p.done - p.required})`}</span>

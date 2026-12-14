@@ -53,29 +53,25 @@ export default function DiaryOnboardingPage() {
   };
 
   return (
-    <DiaryShell title="일기, 시작해볼까요" eyebrow={`Onboarding · ${current}/2`} back="/diary" sub="별과 먹으로 나의 목표와 가치관을 차분히 기록하는 시간이에요.">
+    <DiaryShell title="일기, 시작해볼까요" back="/diary" sub={`${current}/2 단계`}>
       {formError && <ErrorBox>{formError}</ErrorBox>}
 
       {current === 1 && (
         <section className="dy-card dy-rise">
-          <h2 className="dy-h2">① 나를 부를 이름</h2>
+          <h2 className="dy-h2">닉네임</h2>
           <label>
-            <span className="dy-label">닉네임 (2~12자, 다른 참여자에게 보여요)</span>
+            <span className="dy-label">2~12자 · 다른 참여자에게 보여요</span>
             <input className="dy-input" value={nickname} maxLength={12} onChange={(e) => setNickname(e.target.value)} placeholder="예: 달빛" />
           </label>
-          <div className="dy-muted" style={{ margin: '14px 0' }}>
-            <b>알아두세요</b>
-            <ul style={{ paddingLeft: 18, margin: '6px 0 0' }}>
-              <li>일기는 글로만 쓰고, 한 편에 <b>{me.program.maxChars.toLocaleString()}자</b>까지예요.</li>
-              <li>제출한 일기는 관리자와 다른 참여자(3~4명)가 읽을 수 있어요. 관리자가 숨기면 나와 관리자만 볼 수 있어요.</li>
-              <li>임시저장본은 나만 볼 수 있고, 제출 후 고친 기록은 이력으로 남아요.</li>
-              <li>다른 참여자의 댓글은 익명이에요. 관리자는 작성자를 확인할 수 있어요.</li>
-              <li>관리자는 실제로 제출한 시간을 확인할 수 있어요.</li>
-            </ul>
-          </div>
+          <ul className="dy-muted" style={{ paddingLeft: 18, margin: '14px 0' }}>
+            <li>글로만 쓰고, 한 편에 {me.program.maxChars.toLocaleString()}자까지예요.</li>
+            <li>제출한 일기는 관리자와 다른 참여자가 읽어요. 임시저장은 나만 봐요.</li>
+            <li>댓글은 익명이고, 관리자는 작성자를 알 수 있어요.</li>
+            <li>제출한 시간과 고친 기록은 관리자에게 보여요.</li>
+          </ul>
           <label className="dy-row" style={{ gap: 8, cursor: 'pointer', marginBottom: 12 }}>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span style={{ fontSize: 14 }}>위 공개 범위를 확인했고 동의해요</span>
+            <span style={{ fontSize: 14 }}>위 내용을 확인했고 동의해요</span>
           </label>
           <button type="button" className="dy-btn primary" disabled={busy || nickname.trim().length < 2 || !consent} onClick={submitProfile}>
             {busy ? '저장 중…' : '다음 →'}
@@ -85,8 +81,8 @@ export default function DiaryOnboardingPage() {
 
       {current === 2 && (
         <section className="dy-card dy-rise">
-          <h2 className="dy-h2">② 이번 주 일기 일정 정하기</h2>
-          <SlotEditor phase={phase} initial={me.plans?.[phase.id]?.slots || []} busy={busy} onSave={submitPlan} submitLabel="일정 정하고 시작하기" />
+          <h2 className="dy-h2">일기 쓸 시간 정하기</h2>
+          <SlotEditor phase={phase} initial={me.plans?.[phase.id]?.slots || []} busy={busy} onSave={submitPlan} submitLabel="정하고 시작하기" />
           <div style={{ marginTop: 12 }}>
             <button type="button" className="dy-btn ghost small" onClick={() => router.replace('/diary')}>나중에 정할게요</button>
           </div>

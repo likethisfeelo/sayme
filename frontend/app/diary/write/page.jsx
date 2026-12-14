@@ -145,7 +145,6 @@ function WriteInner() {
 
   return (
     <DiaryShell
-      eyebrow={isEdit ? 'Revise' : 'Write'}
       title={isEdit ? '일기 고쳐 쓰기' : '오늘의 일기'}
       back={isEdit ? `/diary/entry/?id=${entryId}` : '/diary'}
       sub={phase && <>{phase.label} · {fmtYmd(phase.start)} ~ {fmtYmd(phase.end)}</>}
@@ -153,8 +152,8 @@ function WriteInner() {
       {error && <ErrorBox>{error}</ErrorBox>}
 
       {!isEdit && me.program.phases.length > 0 && !entryId && (
-        <label className="dy-card flat" style={{ display: 'block' }}>
-          <span className="dy-label">어느 단계의 일기인가요? (먼저 쓰거나 더 쓰는 것도 괜찮아요)</span>
+        <label style={{ display: 'block' }}>
+          <span className="dy-label">어느 단계의 일기인가요?</span>
           <select className="dy-input" value={phaseId || me.currentPhaseId} onChange={(e) => setPhaseId(e.target.value)}>
             {me.program.phases.map((p) => <option key={p.id} value={p.id}>{p.label} ({fmtYmd(p.start)}~{fmtYmd(p.end)}, {p.required}회)</option>)}
           </select>
@@ -162,10 +161,9 @@ function WriteInner() {
       )}
 
       {isEdit && (
-        <div className="dy-card flat dy-muted">
-          제출한 일기를 고치는 중이에요. 저장하면 이전 버전은 <b>이력</b>으로 남고
-          {hasFeedback ? <>, 관리자 피드백 이후에 <b>고치거나 덧붙인 부분은 따로 표시</b>돼요.</> : '.'} 지금 쓰는 내용은 임시저장되고, 제출 전까지 기존 최종본이 유지돼요.
-        </div>
+        <p className="dy-faint" style={{ margin: 0 }}>
+          제출하기 전까지 기존 글은 그대로예요. 고친 기록은 이력에 남고{hasFeedback ? ', 피드백 이후 바뀐 부분은 표시돼요.' : '.'}
+        </p>
       )}
 
       <div className="dy-rise">
@@ -177,25 +175,26 @@ function WriteInner() {
           aria-label="일기 본문"
           autoFocus
         />
-        <div className="dy-row" style={{ justifyContent: 'space-between', marginTop: 10 }}>
-          <span className={`dy-counter ${over ? 'over' : n > maxChars * 0.9 ? 'warn' : ''}`}>{n.toLocaleString()} / {maxChars.toLocaleString()}자</span>
-          <span className="dy-faint">{dirty ? '저장 대기 중…' : savedAt ? `임시저장됨 · ${fmtDateTime(savedAt)}` : '아직 저장되지 않았어요'}</span>
-        </div>
       </div>
 
-      <div className="dy-row">
-        <button type="button" className="dy-btn" disabled={busy || !text.trim() || over} onClick={manualSave}>임시저장</button>
-        <button type="button" className="dy-btn seal" disabled={busy || !text.trim() || over || unchanged} onClick={() => setConfirming(true)}>
-          {isEdit ? '수정본 제출' : '최종 제출'}
-        </button>
+      <div className="dy-bar">
+        <div className="dy-row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+          <span className={`dy-counter ${over ? 'over' : n > maxChars * 0.9 ? 'warn' : ''}`}>{n.toLocaleString()} / {maxChars.toLocaleString()}자</span>
+          <span className="dy-faint">{dirty ? '저장 중…' : savedAt ? `임시저장 ${fmtDateTime(savedAt)}` : ''}</span>
+        </div>
+        <div className="dy-row" style={{ flexWrap: 'nowrap' }}>
+          <button type="button" className="dy-btn" disabled={busy || !text.trim() || over} onClick={manualSave}>임시저장</button>
+          <button type="button" className="dy-btn seal" disabled={busy || !text.trim() || over || unchanged} onClick={() => setConfirming(true)}>
+            {isEdit ? '수정본 제출' : '제출'}
+          </button>
+        </div>
       </div>
-      <p className="dy-faint" style={{ margin: 0 }}>임시저장본은 나만 볼 수 있어요. 제출하면 관리자와 다른 참여자에게 공개돼요.</p>
 
       {confirming && (
         <Modal onClose={() => !busy && setConfirming(false)}>
           <h3 className="dy-h2">{isEdit ? '수정본을 제출할까요?' : '일기를 제출할까요?'}</h3>
           <p className="dy-muted">
-            {isEdit ? '이전 버전은 이력에 남고, 지금 내용이 최종본이 돼요.' : '제출 후에도 고칠 수 있어요. 고친 기록은 이력으로 남고, 제출한 시각은 관리자에게 보여요.'}
+            {isEdit ? '이전 버전은 이력에 남아요.' : '제출 후에도 고칠 수 있어요.'}
           </p>
           <div className="dy-row" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="dy-btn ghost small" disabled={busy} onClick={() => setConfirming(false)}>더 쓸게요</button>

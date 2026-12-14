@@ -58,13 +58,15 @@ export default function DiaryHomePage() {
 
   return (
     <DiaryShell
+      wide
       title={program.title}
       back="/me"
-      sub={<>{fmtYmd(program.start)} ~ {fmtYmd(program.end)} · {me.open ? <>마무리까지 <b>D-{left}</b></> : '프로그램이 종료되었어요'}{me.profile && <> · 🫧 {me.profile.nickname}</>}</>}
+      sub={<>{fmtYmd(program.start)} ~ {fmtYmd(program.end)} · {me.open ? <>D-{left}</> : '종료'}{me.profile && <> · {me.profile.nickname}</>}</>}
       right={<>{me.isAdmin && <Link href="/admin/diary">관리자 현황</Link>}{participant && <Link href="/diary/feed">다른 사람 일기</Link>}</>}
     >
       {saveError && <ErrorBox>{saveError}</ErrorBox>}
 
+      <div className="dy-grid two">
       {program.phases.map((ph, idx) => {
         const mine = (entriesByPhase[ph.id] || []).filter((e) => e.status === 'final').sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
         const plan = me.plans?.[ph.id];
@@ -72,19 +74,17 @@ export default function DiaryHomePage() {
         const isPast = me.today > ph.end;
         const dots = Math.max(ph.required, mine.length);
         return (
-          <section key={ph.id} className={`dy-card dy-rise ${isNow ? 'seal' : ''}`} style={{ animationDelay: `${idx * 90}ms`, marginLeft: idx % 2 ? 10 : 0, marginRight: idx % 2 ? 0 : 10 }}>
+          <section key={ph.id} className={`dy-card dy-rise ${isNow ? 'seal' : ''}`} style={{ animationDelay: `${idx * 60}ms` }}>
             <div className={`dy-phase ${isNow ? 'is-now' : ''}`}>
-              <div className="dy-num">{ph.order}</div>
               <div>
-                <div className="dy-row" style={{ justifyContent: 'space-between' }}>
-                  <h2 className="dy-h2" style={{ margin: 0 }}>{fmtYmd(ph.start)} ~ {fmtYmd(ph.end)}</h2>
+                <div className="dy-phase-head">
+                  <h2 className="dy-h2" style={{ margin: 0, display: 'flex', alignItems: 'center' }}><span className="dy-phase-no">{ph.order}</span>{fmtYmd(ph.start)} ~ {fmtYmd(ph.end)}</h2>
                   {isNow ? <span className="dy-chip seal">진행 중</span> : isPast ? <span className="dy-chip">지난 단계</span> : <span className="dy-chip gold">예정</span>}
                 </div>
-                <div className="dy-faint">{ph.required}회 작성 · 먼저 써도, 더 써도 좋아요</div>
 
                 <div className="dy-dots" aria-label={`${mine.length}/${ph.required} 작성`}>
                   {Array.from({ length: dots }, (_, i) => <span key={i} className={`dy-dot ${i < Math.min(mine.length, ph.required) ? 'on' : i < mine.length ? 'extra' : ''}`} />)}
-                  <span className="dy-faint" style={{ marginLeft: 4 }}>{mine.length}/{ph.required}{mine.length > ph.required && ` (+${mine.length - ph.required})`}</span>
+                  <span className="dy-faint" style={{ marginLeft: 4 }}>{mine.length}/{ph.required}회{mine.length > ph.required && ` (+${mine.length - ph.required})`}</span>
                 </div>
 
                 {/* 계획한 일정 vs 실제 작성 */}
@@ -95,22 +95,22 @@ export default function DiaryHomePage() {
                       const d = done ? deltaLabel(s, done.submittedAt) : null;
                       return (
                         <div key={s} className="dy-slot">
-                          <span style={{ minWidth: 92 }}>📅 {fmtDateTime(s)}</span>
-                          {done ? <><span className="dy-chip ok">완료 {fmtDateTime(done.submittedAt)}</span><span className="dy-faint">{d.text}</span></> : <span className="dy-chip">작성 전</span>}
+                          <span>{fmtDateTime(s)}</span>
+                          {done ? <><span className="dy-chip ok">✓ {fmtDateTime(done.submittedAt)}</span><span className="dy-faint">{d.text}</span></> : <span className="dy-chip">작성 전</span>}
                         </div>
                       );
                     })}
                   </div>
                 ) : (
-                  <p className="dy-muted" style={{ margin: '0 0 8px' }}>아직 일기 쓸 날짜·시간을 정하지 않았어요.</p>
+                  <p className="dy-faint" style={{ margin: '0 0 10px' }}>일기 쓸 시간을 아직 정하지 않았어요.</p>
                 )}
 
                 {editing === ph.id ? (
                   <SlotEditor phase={ph} initial={plan?.slots || []} busy={busy} onSave={(slots) => savePlan(ph.id, slots)} />
                 ) : (
                   <div className="dy-row">
-                    {me.open && participant && <button type="button" className="dy-btn small" onClick={() => setEditing(ph.id)}>{plan ? '일정 바꾸기' : '일정 정하기'}</button>}
-                    {me.open && participant && <Link className="dy-btn small primary" href={`/diary/write/?phase=${ph.id}`} style={{ textDecoration: 'none' }}>✎ 일기 쓰기</Link>}
+                    {me.open && participant && <button type="button" className="dy-btn small" onClick={() => setEditing(ph.id)}>{plan ? '시간 바꾸기' : '시간 정하기'}</button>}
+                    {me.open && participant && <Link className="dy-btn small primary" href={`/diary/write/?phase=${ph.id}`} style={{ textDecoration: 'none' }}>일기 쓰기</Link>}
                   </div>
                 )}
 
@@ -133,10 +133,11 @@ export default function DiaryHomePage() {
           </section>
         );
       })}
+      </div>
 
       {drafts.length > 0 && (
         <section className="dy-card flat dy-rise">
-          <h2 className="dy-h2">임시저장 중인 일기</h2>
+          <h2 className="dy-h2">쓰다 만 일기</h2>
           {drafts.map((e) => (
             <div key={e.entryId} className="dy-slot">
               <Link href={`/diary/write/?id=${e.entryId}`} style={{ color: 'inherit', flex: 1, textDecoration: 'none' }}>
@@ -148,7 +149,6 @@ export default function DiaryHomePage() {
         </section>
       )}
 
-      <p className="dy-faint" style={{ textAlign: 'center' }}>이 일기는 참여자와 관리자만 볼 수 있어요. 최종 제출 전 임시저장본은 나만 볼 수 있어요.</p>
     </DiaryShell>
   );
 }

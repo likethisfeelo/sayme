@@ -8,7 +8,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 /**
  * 한 단계(phase)에서 일기를 쓸 날짜·시간 미리 정하기 (KST)
  */
-export default function SlotEditor({ phase, initial = [], onSave, busy = false, submitLabel = '이 일정으로 정하기' }) {
+export default function SlotEditor({ phase, initial = [], onSave, busy = false, submitLabel = '저장' }) {
   // 정각만 선택 가능: 날짜 + 시(hour) 를 따로 고름
   const [values, setValues] = useState(() => Array.from({ length: phase.required }, (_, i) => {
     const local = isoToLocalInput(initial[i]); // 'YYYY-MM-DDTHH:mm' (KST)
@@ -22,12 +22,12 @@ export default function SlotEditor({ phase, initial = [], onSave, busy = false, 
   return (
     <div>
       <p className="dy-muted" style={{ margin: '0 0 10px' }}>
-        {phase.label}({fmtYmd(phase.start)} ~ {fmtYmd(phase.end)}) 동안 일기를 쓸 <b>{phase.required}번</b>의 날짜와 시간을 정해 주세요. 시간은 정각(00분)으로만 정할 수 있고, 한국 시간 기준이에요. 나중에 바꿀 수 있어요.
+        {fmtYmd(phase.start)} ~ {fmtYmd(phase.end)} 중 {phase.required}번, 정각 기준(한국 시간)으로 정해 주세요. 나중에 바꿀 수 있어요.
       </p>
       <div style={{ display: 'grid', gap: 8 }}>
         {values.map((v, i) => (
           <label key={i}>
-            <span className="dy-label">{i + 1}번째 일기</span>
+            <span className="dy-label">{i + 1}번째</span>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
               <input className="dy-input" type="date" min={phase.start} max={phase.end} value={v.date} onChange={(e) => update(i, { date: e.target.value })} aria-label={`${i + 1}번째 날짜`} />
               <select className="dy-input" value={v.hour} onChange={(e) => update(i, { hour: e.target.value })} aria-label={`${i + 1}번째 시각`}>

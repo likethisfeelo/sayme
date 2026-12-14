@@ -45,11 +45,9 @@ export default function useDiaryMe() {
 /** 승인되지 않은 사용자에게 보여줄 안내 */
 export const NotApprovedNotice = () => (
   <div className="dy-card seal dy-rise">
-    <div className="dy-stamp" style={{ marginBottom: 10 }}>비공<br />개</div>
-    <h2 className="dy-h2">승인된 분들만 이용할 수 있어요</h2>
+    <h2 className="dy-h2">🔒 승인된 분들만 이용할 수 있어요</h2>
     <p className="dy-muted">
-      이 일기 프로그램은 관리자가 승인한 참여자 전용입니다. 참여 중인데 이 화면이 보인다면, 승인 직후에는
-      로그아웃 후 다시 로그인해야 반영될 수 있어요.
+      참여자로 승인되셨다면 한 번 로그아웃했다가 다시 로그인해 주세요.
     </p>
   </div>
 );

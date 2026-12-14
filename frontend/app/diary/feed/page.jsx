@@ -25,16 +25,16 @@ export default function DiaryFeedPage() {
   }, [router]);
 
   return (
-    <DiaryShell eyebrow="Together" title="함께 읽는 일기" back="/diary" sub="응원과 진솔한 의견을 익명으로 남겨 보세요.">
+    <DiaryShell title="함께 읽는 일기" back="/diary" sub="댓글은 익명으로 남겨져요">
       {notApproved && <NotApprovedNotice />}
       {error && <ErrorBox>{error}</ErrorBox>}
       {!entries && !error && !notApproved && <Loading />}
       {entries && entries.length === 0 && <div className="dy-card flat dy-muted">아직 다른 참여자의 일기가 없어요.</div>}
       {entries?.map((e, i) => (
         <Link key={e.entryId} href={`/diary/entry/?id=${e.entryId}`} style={{ color: 'inherit', textDecoration: 'none' }}>
-          <article className="dy-card dy-rise" style={{ animationDelay: `${i * 70}ms`, marginLeft: i % 2 ? 8 : 0, marginRight: i % 2 ? 0 : 8 }}>
+          <article className="dy-card dy-rise" style={{ animationDelay: `${i * 50}ms` }}>
             <div className="dy-row" style={{ justifyContent: 'space-between' }}>
-              <b>🫧 {e.nickname}</b>
+              <b>{e.nickname}</b>
               <span className="dy-faint">{fmtDateTime(e.submittedAt)}</span>
             </div>
             <p className="dy-serif" style={{ margin: '8px 0', lineHeight: 1.8, wordBreak: 'keep-all' }}>{e.preview}{e.charCount > 120 && '…'}</p>

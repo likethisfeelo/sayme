@@ -14,9 +14,7 @@ export function GuidelineModal({ onConfirm, onClose }) {
         <li style={{ marginBottom: 6 }}>내 기준에서 해줄 수 있는 <b>최고의 응원과 조언</b>을 남겨주세요.</li>
         <li>관점이 달라 읽는 사람이 불편하더라도 <b>진솔한 의견</b>이면 남겨주셔도 좋아요.</li>
       </ul>
-      <p className="dy-faint" style={{ margin: '0 0 10px' }}>
-        댓글은 익명으로 표시돼요. 같은 일기 안에서는 같은 익명 이름이 유지되고, 다른 일기에서는 다른 이름이 쓰입니다. (관리자는 작성자를 확인할 수 있어요.)
-      </p>
+      <p className="dy-faint" style={{ margin: '0 0 10px' }}>댓글은 익명으로 표시돼요. (관리자는 작성자를 확인할 수 있어요.)</p>
       <label className="dy-row" style={{ gap: 8, marginBottom: 12, cursor: 'pointer' }}>
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
         <span style={{ fontSize: 14 }}>읽고 이해했어요</span>
@@ -81,7 +79,7 @@ export default function CommentThread({ comments, canStart, canReply, isAdmin, o
         <span className="who">
           {c.role === 'admin' && <span className="badge-admin">관리자</span>}
           {c.role === 'author' && <span className="badge-author">글쓴이</span>}
-          {c.role === 'peer' && <span>🫧 {c.label}</span>}
+          {c.role === 'peer' && <span>{c.label}</span>}
           {isAdmin && c.role === 'peer' && c.authorNickname && <span className="dy-real">실제: {c.authorNickname}</span>}
           {c.mine && !isAdmin && <span className="dy-faint">(나)</span>}
         </span>
@@ -120,7 +118,7 @@ export default function CommentThread({ comments, canStart, canReply, isAdmin, o
       ))}
       {canStart && (composing
         ? <Composer placeholder={startPlaceholder} maxChars={maxChars} busy={busy} onCancel={() => setComposing(false)} onSubmit={(text) => onPost(text)} />
-        : <button type="button" className="dy-btn small" style={{ marginTop: 8 }} onClick={() => open(setComposing, true)}>＋ 댓글 쓰기</button>)}
+        : <button type="button" className="dy-btn small" style={{ marginTop: 8 }} onClick={() => open(setComposing, true)}>댓글 쓰기</button>)}
     </div>
   );
 }

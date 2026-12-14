@@ -80,25 +80,23 @@ function EntryInner() {
 
   return (
     <DiaryShell
-      eyebrow={`${mine ? '내 일기' : isAdmin ? `관리자 열람 · ${author.nickname || ''}` : '함께 읽는 일기'}`}
-      title={mine ? '나의 기록' : `${entry.nickname}의 기록`}
+      title={mine ? '내 일기' : `${entry.nickname}의 일기`}
       back={backTo}
-      sub={<>{entry.phaseId.replace('p', '')}단계 · 제출 {fmtDateTime(entry.submittedAt)}{entry.revisionCount > 1 && <> · 마지막 수정 {fmtDateTime(entry.lastEditedAt)}</>}</>}
+      sub={<>{entry.phaseId.replace('p', '')}단계 · {fmtDateTime(entry.submittedAt)} 제출{entry.revisionCount > 1 && <> · {fmtDateTime(entry.lastEditedAt)} 수정</>}</>}
     >
       <section className="dy-card dy-rise">
         <div className="dy-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div className="dy-row">
             {entry.revisionCount > 1 && <span className="dy-chip gold">수정 {entry.revisionCount - 1}회</span>}
-            {entry.hidden && <span className="dy-chip dark">{isAdmin ? '다른 참여자에게 숨김' : '관리자가 비공개로 설정했어요 (나와 관리자만 볼 수 있어요)'}</span>}
+            {entry.hidden && <span className="dy-chip dark">{isAdmin ? '숨김' : '비공개 (나와 관리자만)'}</span>}
             {entry.changedSinceFeedback && privileged && <span className="dy-chip seal">피드백 후 수정됨</span>}
             {mine && entry.draftText && <span className="dy-chip">수정 중 임시저장본 있음</span>}
           </div>
-          {done && <span className="dy-stamp fresh" aria-label="제출 완료">제출<br />완료</span>}
+          {done && <span className="dy-stamp fresh">✓ 제출 완료</span>}
         </div>
 
         {isAdmin && (
           <div className="dy-card flat" style={{ margin: '10px 0', padding: 10 }}>
-            <div className="dy-faint">작성자 (관리자에게만 보임)</div>
             <div style={{ fontSize: 13 }}><b>{author.nickname}</b> · {author.username} · {author.email}</div>
           </div>
         )}
@@ -111,21 +109,21 @@ function EntryInner() {
 
         {showDiff && (
           <div className="dy-row" style={{ marginTop: 12, justifyContent: 'space-between' }}>
-            <span className="dy-faint"><mark className="dy-add">이렇게 표시된 부분</mark>이 마지막 피드백({fmtDateTime(entry.lastFeedbackAt)}) 이후 고치거나 덧붙인 내용이에요.</span>
-            <label className="dy-faint" style={{ cursor: 'pointer' }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 지운 부분도 보기</label>
+            <span className="dy-faint"><mark className="dy-add">표시</mark> = 피드백 이후 고치거나 덧붙인 부분</span>
+            <label className="dy-faint" style={{ cursor: 'pointer' }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 지운 부분도</label>
           </div>
         )}
 
         <div className="dy-row" style={{ marginTop: 14 }}>
-          {mine && program && <Link className="dy-btn small primary" style={{ textDecoration: 'none' }} href={`/diary/write/?id=${id}`}>✎ 고쳐 쓰기</Link>}
-          {isAdmin && <button type="button" className="dy-btn small" disabled={busy} onClick={toggleHidden}>{entry.hidden ? '👁 다른 참여자에게 보이기' : '🙈 다른 참여자에게 숨기기'}</button>}
+          {mine && program && <Link className="dy-btn small primary" style={{ textDecoration: 'none' }} href={`/diary/write/?id=${id}`}>고쳐 쓰기</Link>}
+          {isAdmin && <button type="button" className="dy-btn small" disabled={busy} onClick={toggleHidden}>{entry.hidden ? '다른 참여자에게 보이기' : '다른 참여자에게 숨기기'}</button>}
           {isAdmin && <button type="button" className="dy-btn small ghost" onClick={removeEntry}>삭제</button>}
         </div>
       </section>
 
       {privileged && revisions.length > 1 && (
         <details className="dy-card flat dy-rise">
-          <summary className="dy-h2" style={{ cursor: 'pointer', margin: 0 }}>수정 이력 ({revisions.length}개 버전)</summary>
+          <summary className="dy-h2" style={{ cursor: 'pointer', margin: 0 }}>수정 이력 ({revisions.length})</summary>
           <div style={{ marginTop: 10, display: 'grid', gap: 14 }}>
             {[...revisions].reverse().map((r, i, arr) => {
               const prev = arr[i + 1];
@@ -147,7 +145,7 @@ function EntryInner() {
 
       {privileged && (
         <section className="dy-card seal dy-rise">
-          <h2 className="dy-h2">관리자 피드백 <span className="dy-faint" style={{ fontFamily: 'inherit', fontWeight: 400 }}>· 작성자와 관리자만 볼 수 있어요</span></h2>
+          <h2 className="dy-h2">관리자 피드백 <span className="dy-faint" style={{ fontFamily: 'inherit', fontWeight: 400 }}>· 나와 관리자만</span></h2>
           <CommentThread
             comments={feedback}
             canStart={isAdmin}
@@ -165,7 +163,6 @@ function EntryInner() {
 
       <section className="dy-card flat dy-rise">
         <h2 className="dy-h2">익명 댓글 {peerComments.filter((c) => !c.deleted).length > 0 && <span className="dy-faint" style={{ fontFamily: 'inherit', fontWeight: 400 }}>· {peerComments.filter((c) => !c.deleted).length}</span>}</h2>
-        {isPeer && <p className="dy-faint" style={{ margin: '0 0 6px' }}>내 이름 대신 익명 이름으로 표시돼요. 이 일기 안에서는 같은 이름이 유지돼요.</p>}
         <CommentThread
           comments={peerComments}
           canStart={!mine}
