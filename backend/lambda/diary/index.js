@@ -8,6 +8,7 @@
  *   GET    /diary/me                          일정(program) + 내 프로필/계획/일기 요약
  *   PUT    /diary/me/profile                  온보딩 { nickname, consent:true }
  *   PUT    /diary/plan/{phaseId}              이번 단계에 일기 쓸 날짜·시간 { slots:[ISO...] }
+ *   PUT    /diary/consult/{consultId}         상담 가능한 날짜·시간 { slots:[ISO...], note? }
  *   GET    /diary/entries                     다른 사람들의 공개 일기 목록 (숨김 제외)
  *   POST   /diary/entries                     일기 시작 { phaseId, text? }  → 임시저장 상태
  *   PUT    /diary/entries/{id}/draft          임시저장 { text }   (최종본과 별도 저장)
@@ -19,12 +20,13 @@
  *
  * [관리자] (cognito:groups 에 Admins)
  *   GET    /diary/admin/overview              참여자별·단계별 계획 vs 실제 작성 현황
+ *   PUT    /diary/admin/consult/{userId}/{consultId}  상담 시간 확정/취소 { confirmed: ISO|null }
  *   PUT    /diary/admin/entries/{id}/hidden   다른 참여자에게 숨기기/보이기 { hidden }
  *   DELETE /diary/admin/entries/{id}          일기 삭제
  *   (댓글/피드백은 참여자와 같은 comments 엔드포인트 사용. 관리자는 익명 댓글의 실제 작성자 확인 가능)
  *
  * 테이블: sayme-diary (PK pk, SK sk, GSI gsi1: gsi1pk/gsi1sk)
- *   USER#<uid>   / PROFILE | PLAN#<phaseId>
+ *   USER#<uid>   / PROFILE | PLAN#<phaseId> | CONSULT#<consultId>
  *   ENTRY#<id>   / META | REV#0001.. | CMT#<iso>#<cid> | ALIAS#<alias>
  */
 const crypto = require('crypto');
@@ -32,7 +34,7 @@ const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
 const { DynamoDBDocumentClient, PutCommand, GetCommand, QueryCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 
 const { authenticate } = require('./lib/auth');
-const { PROGRAM, kstDate, getPhase, currentPhase, isOpen } = require('./lib/program');
+const { PROGRAM, kstDate, getPhase, getConsult, currentPhase, isOpen } = require('./lib/program');
 const { aliasAt, startIndex, ALIAS_COUNT } = require('./lib/alias');
 
 const TABLE_NAME = process.env.DIARY_TABLE || 'sayme-diary';
@@ -268,13 +270,15 @@ function createHandler(deps = {}) {
 
   async function getMe(auth) {
     const today = kstDate(nowIso());
-    const [profile, planItems, entries] = await Promise.all([
+    const [profile, planItems, consultItems, entries] = await Promise.all([
       getProfile(auth.userId),
       queryPartition(userKey(auth.userId), 'PLAN#'),
+      queryPartition(userKey(auth.userId), 'CONSULT#'),
       queryIndex('ENTRY').then((all) => all.filter((e) => e.userId === auth.userId)),
     ]);
     const plans = {};
     for (const p of planItems) plans[p.phaseId] = { slots: p.slots, updatedAt: p.updatedAt };
+    const consults = Object.fromEntries(consultItems.map((c) => [c.consultId, consultView(c)]));
     return ok({
       program: PROGRAM,
       today,
@@ -283,6 +287,7 @@ function createHandler(deps = {}) {
       isAdmin: auth.isAdmin,
       profile: profile ? { nickname: profile.nickname, createdAt: profile.createdAt } : null,
       plans,
+      consults,
       entries: entries.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).map(ownSummary),
     });
   }
@@ -356,6 +361,70 @@ function createHandler(deps = {}) {
     const history = [...(existing?.history || []), { at: now, slots }].slice(-20);
     await putItem({ pk: userKey(auth.userId), sk: `PLAN#${phaseId}`, userId: auth.userId, phaseId, slots, updatedAt: now, createdAt: existing?.createdAt || now, history });
     return ok({ phaseId, plan: { slots, updatedAt: now } });
+  }
+
+  const consultView = (c) => ({ slots: c.slots || [], note: c.note || '', confirmed: c.confirmed || null, updatedAt: c.updatedAt });
+
+  async function saveConsult(event, auth, consultId) {
+    await requireProfile(auth);
+    const consult = getConsult(consultId);
+    if (!consult) throw new HttpError(404, '존재하지 않는 상담입니다.');
+    const now = nowIso();
+    if (!auth.isAdmin && kstDate(now) > consult.end) throw new HttpError(403, '신청 기간이 지났어요.', { code: 'CONSULT_CLOSED' });
+    const body = parseBody(event);
+    if (!Array.isArray(body.slots)) throw new HttpError(400, '가능한 날짜와 시간을 골라 주세요.');
+    const slots = [...new Set(body.slots.map(parseSlot))].sort();
+    if (slots.length < 1) throw new HttpError(400, '가능한 시간을 하나 이상 골라 주세요.');
+    if (slots.length > PROGRAM.maxConsultSlots) throw new HttpError(400, `가능한 시간은 최대 ${PROGRAM.maxConsultSlots}개까지 고를 수 있어요.`);
+    const { from, to } = PROGRAM.consultHours;
+    for (const s of slots) {
+      const d = kstDate(s);
+      const dt = new Date(s);
+      if (dt.getUTCMinutes() !== 0 || dt.getUTCSeconds() !== 0) throw new HttpError(400, '시간은 정각(00분)으로만 정할 수 있어요.');
+      if (d < consult.start || d > consult.end) throw new HttpError(400, `${consult.label}은 ${consult.start.slice(5)} ~ ${consult.end.slice(5)} 사이에서 골라 주세요.`);
+      const hour = Number(new Date(new Date(s).getTime() + 9 * 3600 * 1000).toISOString().slice(11, 13));
+      if (hour < from || hour > to) throw new HttpError(400, `상담은 ${from}:00 ~ ${to}:00 사이에 시작할 수 있어요.`);
+      if (!auth.isAdmin && s <= now) throw new HttpError(400, '이미 지난 시간은 고를 수 없어요.');
+    }
+    const existing = await getItem(userKey(auth.userId), `CONSULT#${consultId}`);
+    const item = {
+      pk: userKey(auth.userId),
+      sk: `CONSULT#${consultId}`,
+      userId: auth.userId,
+      consultId,
+      slots,
+      note: body.note === undefined ? (existing?.note || '') : cleanString(body.note, 200),
+      confirmed: existing?.confirmed || undefined,
+      confirmedAt: existing?.confirmedAt || undefined,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+      gsi1pk: 'CONSULT',
+      gsi1sk: `${consultId}#${auth.userId}`,
+    };
+    await putItem(item);
+    return ok({ consultId, consult: consultView(item) });
+  }
+
+  async function adminConfirmConsult(event, userId, consultId) {
+    const consult = getConsult(consultId);
+    if (!consult) throw new HttpError(404, '존재하지 않는 상담입니다.');
+    const item = await getItem(userKey(userId), `CONSULT#${consultId}`);
+    if (!item) throw new HttpError(404, '참여자가 아직 가능한 시간을 알려주지 않았어요.');
+    const body = parseBody(event);
+    if (body.confirmed === null) {
+      item.confirmed = undefined;
+      item.confirmedAt = undefined;
+    } else {
+      const slot = parseSlot(body.confirmed);
+      const d = kstDate(slot);
+      if (d < consult.start || d > consult.end) throw new HttpError(400, '상담 기간 밖의 시간입니다.');
+      const others = (await queryIndex('CONSULT')).filter((c) => c.consultId === consultId && c.userId !== userId && c.confirmed === slot);
+      if (others.length) throw new HttpError(409, '같은 시간에 이미 다른 참여자의 상담이 확정되어 있어요.');
+      item.confirmed = slot;
+      item.confirmedAt = nowIso();
+    }
+    await putItem(item);
+    return ok({ consultId, userId, consult: consultView(item) });
   }
 
   async function feed(auth) {
@@ -601,6 +670,8 @@ function createHandler(deps = {}) {
     const [profiles, entries] = await Promise.all([queryIndex('PROFILE', false), queryIndex('ENTRY')]);
     const members = await Promise.all(profiles.map(async (p) => {
       const planItems = await queryPartition(userKey(p.userId), 'PLAN#');
+      const consultItems = await queryPartition(userKey(p.userId), 'CONSULT#');
+      const consults = Object.fromEntries(consultItems.map((c) => [c.consultId, consultView(c)]));
       const plans = Object.fromEntries(planItems.map((x) => [x.phaseId, { slots: x.slots, updatedAt: x.updatedAt, changes: Math.max(0, (x.history || []).length - 1) }]));
       const mine = entries.filter((e) => e.userId === p.userId);
       const phases = PROGRAM.phases.map((ph) => {
@@ -621,7 +692,7 @@ function createHandler(deps = {}) {
           })),
         };
       });
-      return { userId: p.userId, nickname: p.nickname, username: p.username, email: p.email, joinedAt: p.createdAt, phases };
+      return { userId: p.userId, nickname: p.nickname, username: p.username, email: p.email, joinedAt: p.createdAt, phases, consults };
     }));
     return ok({ program: PROGRAM, today: kstDate(nowIso()), members });
   }
@@ -677,6 +748,7 @@ function createHandler(deps = {}) {
       if (seg[0] === 'admin') {
         if (!auth.isAdmin) throw new HttpError(403, '관리자 권한이 필요합니다.');
         if (seg[1] === 'overview' && seg.length === 2 && method === 'GET') return await adminOverview();
+        if (seg[1] === 'consult' && seg.length === 4 && method === 'PUT') return await adminConfirmConsult(event, seg[2], seg[3]);
         if (seg[1] === 'entries' && seg.length === 4 && seg[3] === 'hidden' && method === 'PUT') return await adminSetHidden(event, seg[2]);
         if (seg[1] === 'entries' && seg.length === 3 && method === 'DELETE') return await adminDelete(seg[2]);
         throw new HttpError(404, `Not found: ${method} ${path}`);
@@ -684,6 +756,7 @@ function createHandler(deps = {}) {
 
       if (seg[0] === 'me' && seg[1] === 'profile' && seg.length === 2 && method === 'PUT') return await saveProfile(event, auth);
       if (seg[0] === 'plan' && seg.length === 2 && method === 'PUT') return await savePlan(event, auth, seg[1]);
+      if (seg[0] === 'consult' && seg.length === 2 && method === 'PUT') return await saveConsult(event, auth, seg[1]);
 
       if (seg[0] === 'entries') {
         if (seg.length === 1 && method === 'GET') return await feed(auth);

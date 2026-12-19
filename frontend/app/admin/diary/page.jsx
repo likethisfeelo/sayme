@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import DiaryShell, { Loading, ErrorBox } from '@/app/components/diary/DiaryShell';
@@ -16,19 +16,60 @@ export default function AdminDiaryPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
+  const load = useCallback(() => diaryApi.adminOverview().then(setData).catch((err) => {
+    if (err.status === 401) router.push('/login');
+    else setError(err.message);
+  }), [router]);
+
   useEffect(() => {
     if (!isAdmin()) { router.push('/me'); return; }
-    diaryApi.adminOverview().then(setData).catch((err) => {
-      if (err.status === 401) router.push('/login');
-      else setError(err.message);
-    });
-  }, [router]);
+    load();
+  }, [router, load]);
+
+  const confirmConsult = async (userId, consultId, slot) => {
+    try { await diaryApi.adminConfirmConsult(userId, consultId, slot); await load(); } catch (err) { window.alert(err.message); }
+  };
 
   return (
     <DiaryShell title="일기 현황" back="/admin" wide sub={data && <>참여자 {data.members.length}명 · 제출 시각은 한국 시간</>}>
       {error && <ErrorBox>{error}</ErrorBox>}
       {!data && !error && <Loading />}
       {data && data.members.length === 0 && <div className="dy-card flat dy-muted">아직 온보딩을 마친 참여자가 없어요. 참여자는 Cognito 그룹 <code>diary</code> 에 추가하면 승인돼요.</div>}
+
+      {data && (
+        <section className="dy-card dy-rise">
+          <h2 className="dy-h2">상담 일정</h2>
+          <p className="dy-faint" style={{ margin: '0 0 8px' }}>참여자가 알려준 가능 시간을 눌러 확정하세요. 같은 시간에는 한 명만 확정돼요.</p>
+          {data.program.consults.map((c) => {
+            const answered = data.members.filter((m) => m.consults?.[c.id]);
+            const waiting = data.members.filter((m) => !m.consults?.[c.id]);
+            return (
+              <div key={c.id} className="dy-slot" style={{ display: 'block' }}>
+                <b>{c.label}</b> <span className="dy-faint">{fmtYmd(c.start)} ~ {fmtYmd(c.end)}{c.minutes ? ` · ${c.minutes}분` : ''}</span>
+                {answered.map((m) => {
+                  const cs = m.consults[c.id];
+                  return (
+                    <div key={m.userId} style={{ margin: '8px 0' }}>
+                      <div className="dy-row">
+                        <b>{m.nickname}</b>
+                        {cs.confirmed && <span className="dy-chip ok">✓ 확정 {fmtDateTime(cs.confirmed)}</span>}
+                        {cs.confirmed && <button type="button" className="dy-btn ghost small" onClick={() => confirmConsult(m.userId, c.id, null)}>확정 취소</button>}
+                      </div>
+                      <div className="dy-row" style={{ marginTop: 4 }}>
+                        {cs.slots.map((s) => (
+                          <button key={s} type="button" className={`dy-btn small ${cs.confirmed === s ? 'primary' : ''}`} onClick={() => confirmConsult(m.userId, c.id, s)}>{fmtDateTime(s)}</button>
+                        ))}
+                      </div>
+                      {cs.note && <div className="dy-faint" style={{ marginTop: 2 }}>“{cs.note}”</div>}
+                    </div>
+                  );
+                })}
+                <div className="dy-faint" style={{ marginTop: 6 }}>{waiting.length ? `아직 알려주지 않은 사람: ${waiting.map((m) => m.nickname).join(', ')}` : '모두 알려줬어요'}</div>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {data?.members.map((m) => {
         const total = m.phases.reduce((n, p) => n + p.done, 0);

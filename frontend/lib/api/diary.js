@@ -38,6 +38,7 @@ export const diaryApi = {
   me: () => request('/me'),
   saveProfile: (nickname, consent) => request('/me/profile', { method: 'PUT', body: { nickname, consent } }),
   savePlan: (phaseId, slots) => request(`/plan/${enc(phaseId)}`, { method: 'PUT', body: { slots } }),
+  saveConsult: (consultId, slots, note) => request(`/consult/${enc(consultId)}`, { method: 'PUT', body: { slots, ...(note !== undefined ? { note } : {}) } }),
   feed: () => request('/entries'),
   createEntry: (phaseId, text) => request('/entries', { method: 'POST', body: { phaseId, ...(text ? { text } : {}) } }),
   saveDraft: (id, text) => request(`/entries/${enc(id)}/draft`, { method: 'PUT', body: { text } }),
@@ -49,6 +50,7 @@ export const diaryApi = {
   deleteComment: (id, commentId) => request(`/entries/${enc(id)}/comments/${enc(commentId)}`, { method: 'DELETE' }),
   // 관리자
   adminOverview: () => request('/admin/overview'),
+  adminConfirmConsult: (userId, consultId, confirmed) => request(`/admin/consult/${enc(userId)}/${enc(consultId)}`, { method: 'PUT', body: { confirmed } }),
   adminSetHidden: (id, hidden) => request(`/admin/entries/${enc(id)}/hidden`, { method: 'PUT', body: { hidden } }),
   adminDelete: (id) => request(`/admin/entries/${enc(id)}`, { method: 'DELETE' }),
 };

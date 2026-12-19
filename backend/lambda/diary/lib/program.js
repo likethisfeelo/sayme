@@ -23,6 +23,14 @@ const PROGRAM = {
     { id: 'p3', order: 3, label: '3단계', start: '2026-12-28', end: '2027-01-02', required: 1 },
     { id: 'p4', order: 4, label: '4단계', start: '2027-01-03', end: '2027-01-08', required: 1 },
   ],
+  // 1:1 상담 (참여자가 가능한 시간을 알려 주면 관리자가 확정). 날짜는 KST, 종료일 포함
+  consults: [
+    { id: 'c1', label: '1차 상담', start: '2026-12-19', end: '2026-12-20', minutes: null },
+    { id: 'c2', label: '2차 상담', start: '2026-12-27', end: '2026-12-29', minutes: null },
+    { id: 'c3', label: '정식 서비스 상담', start: '2027-01-08', end: '2027-01-31', minutes: 30 },
+  ],
+  consultHours: { from: 9, to: 22 }, // 선택 가능한 시작 시각(정각) 범위, 포함
+  maxConsultSlots: 6,
 };
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -31,6 +39,7 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const kstDate = (iso) => new Date(new Date(iso).getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
 
 const getPhase = (id) => PROGRAM.phases.find((p) => p.id === id) || null;
+const getConsult = (id) => PROGRAM.consults.find((c) => c.id === id) || null;
 
 /** 오늘(KST 날짜 문자열)에 해당하는 단계. 시작 전이면 첫 단계, 마지막 단계 이후면 마지막 단계 */
 function currentPhase(dateStr) {
@@ -44,4 +53,4 @@ function currentPhase(dateStr) {
 /** 프로그램 종료일(KST) 이후에는 참여자 쓰기 불가 */
 const isOpen = (dateStr) => dateStr <= PROGRAM.end;
 
-module.exports = { PROGRAM, kstDate, getPhase, currentPhase, isOpen };
+module.exports = { PROGRAM, kstDate, getPhase, getConsult, currentPhase, isOpen };

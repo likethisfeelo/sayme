@@ -360,3 +360,50 @@ test('admin delete removes entry with its revisions, comments and aliases', asyn
   assert.ok(![...db.rows.values()].some((r) => r.pk === `ENTRY#${id}`));
   assert.equal((await call(ALICE, 'GET', `/entries/${id}`)).status, 404);
 });
+
+test('consult: availability within window/hours/future, admin confirms, conflicts rejected', async () => {
+  const { call } = setup('2026-12-19T01:00:00Z'); // 12/19 10:00 KST
+  await onboard(call, ALICE, '앨리스');
+  await onboard(call, BOB, '밥이');
+  const me = await call(ALICE, 'GET', '/me');
+  assert.deepEqual(me.json.program.consults.map((c) => c.id), ['c1', 'c2', 'c3']);
+  assert.deepEqual(me.json.consults, {});
+
+  const ok1 = ['2026-12-19T15:00:00+09:00', '2026-12-20T14:00:00+09:00'];
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: [] })).status, 400);
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: ['2026-12-21T15:00:00+09:00'] })).status, 400, 'outside window');
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: ['2026-12-19T15:30:00+09:00'] })).status, 400, 'on the hour');
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: ['2026-12-19T07:00:00+09:00'] })).status, 400, 'hour range');
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: ['2026-12-19T09:00:00+09:00'] })).status, 400, 'past');
+  assert.equal((await call(ALICE, 'PUT', '/consult/c9', { slots: ok1 })).status, 404);
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: ok1, note: '오후 선호' })).status, 200);
+  assert.equal((await call(BOB, 'PUT', '/consult/c1', { slots: [ok1[0]] })).status, 200);
+
+  assert.equal((await call(ALICE, 'PUT', '/admin/consult/alice/c1', { confirmed: ok1[0] })).status, 403);
+  const c = await call(ADMIN, 'PUT', '/admin/consult/alice/c1', { confirmed: ok1[0] });
+  assert.equal(c.status, 200);
+  assert.equal(c.json.consult.confirmed, '2026-12-19T06:00:00.000Z');
+  const clash = await call(ADMIN, 'PUT', '/admin/consult/bob/c1', { confirmed: ok1[0] });
+  assert.equal(clash.status, 409);
+  assert.equal((await call(ADMIN, 'PUT', '/admin/consult/bob/c2', { confirmed: ok1[0] })).status, 404, 'no availability submitted');
+
+  // 참여자가 가능 시간을 수정해도 확정은 유지, 본인 화면에 확정 시간이 보임
+  await call(ALICE, 'PUT', '/consult/c1', { slots: [ok1[1]] });
+  const mine = await call(ALICE, 'GET', '/me');
+  assert.equal(mine.json.consults.c1.confirmed, '2026-12-19T06:00:00.000Z');
+  assert.equal(mine.json.consults.c1.slots.length, 1);
+
+  const ov = await call(ADMIN, 'GET', '/admin/overview');
+  const a = ov.json.members.find((m) => m.nickname === '앨리스');
+  assert.equal(a.consults.c1.note, '오후 선호');
+  assert.equal((await call(ADMIN, 'PUT', '/admin/consult/alice/c1', { confirmed: null })).json.consult.confirmed, null);
+});
+
+test('consult: closed after window end; c3 (정식 서비스 상담) opens in January', async () => {
+  const { call, setNow } = setup('2026-12-21T01:00:00Z');
+  await onboard(call, ALICE, '앨리스');
+  assert.equal((await call(ALICE, 'PUT', '/consult/c1', { slots: ['2026-12-20T14:00:00+09:00'] })).status, 403);
+  assert.equal((await call(ALICE, 'PUT', '/consult/c3', { slots: ['2027-01-09T11:00:00+09:00'] })).status, 200);
+  setNow('2027-02-01T01:00:00Z');
+  assert.equal((await call(ALICE, 'PUT', '/consult/c3', { slots: ['2027-01-09T11:00:00+09:00'] })).status, 403);
+});

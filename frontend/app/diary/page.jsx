@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import DiaryShell, { Loading, ErrorBox } from '@/app/components/diary/DiaryShell';
 import SlotEditor from '@/app/components/diary/SlotEditor';
+import ConsultCard from '@/app/components/diary/ConsultCard';
 import useDiaryMe, { NotApprovedNotice, isDiaryParticipant } from '@/app/components/diary/useDiaryMe';
 import { diaryApi } from '@/lib/api/diary';
 import { fmtDateTime, fmtYmd, deltaLabel } from '@/lib/diary';
@@ -65,6 +66,7 @@ export default function DiaryHomePage() {
       right={<>{me.isAdmin && <Link href="/admin/diary">관리자 현황</Link>}{participant && <Link href="/diary/feed">다른 사람 일기</Link>}</>}
     >
       {saveError && <ErrorBox>{saveError}</ErrorBox>}
+      {participant && <ConsultCard me={me} onSaved={reload} />}
 
       <div className="dy-grid two">
       {program.phases.map((ph, idx) => {
